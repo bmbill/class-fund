@@ -1,0 +1,1042 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>班費記帳本</title>
+<meta name="theme-color" content="#e9eef7">
+<meta name="description" content="班上的班費記帳本：幹部記支出、總務確認撥款">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" id="favicon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="班費記帳本">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&family=Gaegu:wght@700&display=swap" rel="stylesheet">
+<style>
+/* ============ 季節色票 ============ */
+:root, body[data-season="winter"] {
+  --bg: #e9eef7; --bg-dot: #c9d4ea;
+  --paper: #fbfcff; --line: #dfe6f3;
+  --ink: #26304a; --ink-2: #5d6886; --ink-3: #97a0b8;
+  --accent: #3f63c9; --accent-ink: #fff; --accent-soft: #dfe7fb;
+  --pop: #e2574c;              /* 印章、強調 */
+  --tape-a: #9fb6ea; --tape-b: #f4c2c2;
+  --hi: #fff1a8;               /* 螢光筆 */
+  --ok: #2f8a63; --ok-soft: #dcf1e6;
+}
+body[data-season="spring"] {
+  --bg: #fbeef0; --bg-dot: #f0cdd4;
+  --paper: #fffbfa; --line: #f6e1e4;
+  --ink: #45313a; --ink-2: #7c6169; --ink-3: #b89ea6;
+  --accent: #d9577a; --accent-ink: #fff; --accent-soft: #fbe0e7;
+  --pop: #d94a4a;
+  --tape-a: #f5b3c3; --tape-b: #bfe0a8;
+  --hi: #ffe9f0;
+  --ok: #4b8f3a; --ok-soft: #e3f3d9;
+}
+body[data-season="summer"] {
+  --bg: #e3f5f3; --bg-dot: #b9e3df;
+  --paper: #fffef8; --line: #dcefec;
+  --ink: #183c45; --ink-2: #4c6f77; --ink-3: #8fb0b5;
+  --accent: #0f9aa8; --accent-ink: #fff; --accent-soft: #d3f0f1;
+  --pop: #ff7043;
+  --tape-a: #ffc65c; --tape-b: #7fd6d6;
+  --hi: #fff3a0;
+  --ok: #0f8a6e; --ok-soft: #d4f2e9;
+}
+body[data-season="autumn"] {
+  --bg: #f5ebdd; --bg-dot: #e5cfb2;
+  --paper: #fffaf2; --line: #f0e3cf;
+  --ink: #3f2a1e; --ink-2: #7a5b45; --ink-3: #b49a83;
+  --accent: #c8572a; --accent-ink: #fff; --accent-soft: #f6e0d2;
+  --pop: #b8322a;
+  --tape-a: #e9a25c; --tape-b: #c9b26b;
+  --hi: #ffe2b8;
+  --ok: #5e7d2e; --ok-soft: #e7efd3;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  font-family: "Noto Sans TC", system-ui, sans-serif;
+  color: var(--ink);
+  background-color: var(--bg);
+  background-image: radial-gradient(var(--bg-dot) 1.2px, transparent 1.3px);
+  background-size: 18px 18px;
+  -webkit-font-smoothing: antialiased;
+  transition: background-color .6s ease;
+  overflow-x: hidden;
+}
+.hand { font-family: "LXGW WenKai TC", "Noto Sans TC", serif; }
+.num  { font-family: "Gaegu", "LXGW WenKai TC", cursive; font-variant-numeric: tabular-nums; }
+button { font: inherit; color: inherit; cursor: pointer; }
+input, select, textarea { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+
+/* ============ 飄落的季節裝飾 ============ */
+#sky { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+#sky span {
+  position: absolute; top: -40px; display: block;
+  animation: fall linear infinite; opacity: .75;
+}
+@keyframes fall {
+  0%   { transform: translate(0, -40px) rotate(0deg); }
+  50%  { transform: translate(30px, 50vh) rotate(180deg); }
+  100% { transform: translate(-10px, 105vh) rotate(360deg); }
+}
+@media (prefers-reduced-motion: reduce) { #sky { display: none; } }
+
+/* ============ 版面 ============ */
+.wrap { position: relative; z-index: 1; max-width: 560px; margin: 0 auto; padding: 20px 16px 120px; }
+
+/* 紙張 */
+.paper {
+  position: relative;
+  background: var(--paper);
+  border-radius: 6px 18px 6px 18px;
+  box-shadow: 0 1px 0 rgba(0,0,0,.04), 0 10px 30px -12px rgba(40,40,80,.25);
+}
+.tape {
+  position: absolute; width: 92px; height: 26px; top: -12px;
+  background: repeating-linear-gradient(45deg, var(--tape-a) 0 8px, color-mix(in srgb, var(--tape-a) 70%, #fff) 8px 16px);
+  opacity: .85; border-radius: 2px;
+  box-shadow: 0 1px 2px rgba(0,0,0,.08);
+}
+.tape.l { left: 22px; transform: rotate(-6deg); }
+.tape.r { right: 26px; transform: rotate(5deg); background: repeating-linear-gradient(-45deg, var(--tape-b) 0 6px, color-mix(in srgb, var(--tape-b) 60%, #fff) 6px 12px); }
+
+/* ============ 入口畫面 ============ */
+.gate { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; position: relative; z-index: 1; }
+.gate .paper { width: 100%; max-width: 380px; padding: 40px 28px 28px; }
+.gate-art { width: 92px; height: 92px; margin: 0 auto 6px; display: block; }
+.gate h1 { font-size: 34px; margin: 0; text-align: center; letter-spacing: .08em; font-weight: 700; }
+.gate .sub { text-align: center; color: var(--ink-2); margin: 6px 0 26px; font-size: 14px; }
+.season-tag {
+  display: inline-block; padding: 2px 10px; border-radius: 99px;
+  background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; letter-spacing: .1em;
+}
+.field { display: block; margin-bottom: 16px; }
+.field > span { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; font-weight: 500; }
+.input {
+  width: 100%; border: none; outline: none;
+  background: transparent;
+  border-bottom: 2px dashed var(--line);
+  padding: 10px 2px; font-size: 18px;
+  transition: border-color .2s;
+}
+.input:focus { border-bottom: 2px solid var(--accent); }
+.input.big { font-size: 26px; letter-spacing: .3em; text-align: center; }
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  border: none; border-radius: 14px; padding: 13px 20px; font-weight: 700; font-size: 16px;
+  background: var(--accent); color: var(--accent-ink);
+  box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 65%, #000);
+  transition: transform .08s, box-shadow .08s, opacity .2s;
+}
+.btn:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 65%, #000); }
+.btn:disabled { opacity: .55; pointer-events: none; }
+.btn.block { width: 100%; }
+.btn.ghost { background: transparent; color: var(--ink-2); box-shadow: none; border: 1.5px solid var(--line); }
+.btn.ok { background: var(--ok); box-shadow: 0 4px 0 color-mix(in srgb, var(--ok) 60%, #000); }
+.err { color: var(--pop); font-size: 14px; min-height: 20px; margin: 4px 0 10px; text-align: center; }
+body[data-season="spring"] .err, body[data-season="autumn"] .err { color: #c43c3c; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 4px 0 14px; }
+.chip {
+  border: 1.5px solid var(--line); background: var(--paper);
+  border-radius: 99px; padding: 6px 14px; font-size: 15px;
+}
+.chip[aria-pressed="true"] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.chip .crown { font-size: 12px; margin-left: 2px; }
+
+.role-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 6px 0 16px; }
+.role {
+  border: 2px solid var(--line); border-radius: 14px; padding: 12px 10px; background: transparent; text-align: left;
+}
+.role b { display: block; font-size: 16px; }
+.role small { color: var(--ink-2); font-size: 12px; line-height: 1.4; display: block; margin-top: 2px; }
+.role[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.note-box { font-size: 13px; color: var(--ink-2); background: var(--accent-soft); border-radius: 10px; padding: 10px 12px; margin-bottom: 14px; line-height: 1.55; }
+.demo-hint { margin-top: 14px; font-size: 12px; color: var(--ink-3); text-align: center; }
+
+/* ============ 主畫面：頁首 ============ */
+.top { display: flex; align-items: center; justify-content: space-between; margin: 4px 2px 22px; }
+.hello { font-size: 14px; color: var(--ink-2); }
+.hello b { font-size: 22px; color: var(--ink); display: block; line-height: 1.25; }
+.badge {
+  display: inline-block; font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 6px; vertical-align: 3px; margin-left: 6px;
+  background: var(--pop); color: #fff; letter-spacing: .08em;
+}
+.icon-btn {
+  width: 42px; height: 42px; border-radius: 14px; border: none; background: var(--paper);
+  display: grid; place-items: center; box-shadow: 0 4px 14px -6px rgba(0,0,0,.25);
+}
+.icon-btn svg { width: 22px; height: 22px; }
+
+/* ============ 餘額卡 ============ */
+.hero { padding: 26px 24px 20px; overflow: hidden; margin-bottom: 18px; }
+.hero .label { font-size: 13px; color: var(--ink-2); letter-spacing: .15em; }
+.hero .bal { font-size: 64px; line-height: 1; margin: 8px 0 4px; letter-spacing: -.01em; }
+.hero .bal small { font-size: 28px; margin-right: 4px; color: var(--ink-2); }
+.hero .bal.neg { color: var(--pop); }
+.hero .hl { background: linear-gradient(transparent 58%, var(--hi) 58% 92%, transparent 92%); padding: 0 4px; }
+.hero-art { position: absolute; right: -14px; top: 6px; width: 130px; height: 130px; opacity: .95; pointer-events: none; }
+.stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 18px; border-top: 2px dashed var(--line); padding-top: 14px; }
+.stat .k { font-size: 12px; color: var(--ink-2); }
+.stat .v { font-size: 24px; line-height: 1.2; }
+.stat .v.pend { color: var(--pop); }
+
+/* 給總務的待辦提醒 */
+.todo {
+  display: flex; align-items: center; gap: 12px; padding: 14px 16px; margin-bottom: 18px;
+  border: 2px dashed var(--pop); border-radius: 16px; background: color-mix(in srgb, var(--paper) 85%, var(--pop));
+  font-size: 14px;
+}
+.todo .dot { width: 34px; height: 34px; border-radius: 50%; background: var(--pop); color: #fff; display: grid; place-items: center; font-weight: 700; flex: none; }
+
+/* ============ 篩選 ============ */
+.tabs { display: flex; gap: 6px; margin: 0 0 14px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.tabs::-webkit-scrollbar { display: none; }
+.tab {
+  flex: none; border: none; background: transparent; padding: 8px 11px; border-radius: 99px; font-size: 14px; color: var(--ink-2); font-weight: 500;
+}
+.tab[aria-selected="true"] { background: var(--ink); color: var(--paper); }
+.tab .c { font-size: 11px; opacity: .7; margin-left: 3px; }
+
+/* ============ 紀錄列表 ============ */
+.day { margin: 22px 4px 8px; display: flex; align-items: baseline; gap: 8px; }
+.day b { font-size: 20px; }
+.day span { font-size: 13px; color: var(--ink-3); }
+.list { padding: 4px 0; }
+.rec {
+  position: relative; display: grid; grid-template-columns: 44px 1fr auto; gap: 12px; align-items: center;
+  padding: 14px 16px; border-bottom: 1.5px dashed var(--line);
+}
+.rec:last-child { border-bottom: none; }
+.rec .ico {
+  width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; font-size: 22px;
+  background: var(--accent-soft);
+}
+.rec.income .ico { background: var(--ok-soft); }
+.rec .item { font-size: 16px; font-weight: 700; word-break: break-word; }
+.rec .meta { font-size: 12.5px; color: var(--ink-2); margin-top: 3px; display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.rec .who { background: var(--bg); padding: 1px 8px; border-radius: 99px; }
+.rec .memo { font-size: 13px; color: var(--ink-2); margin-top: 4px; }
+.rec .right { text-align: right; }
+.rec .amt { font-size: 26px; line-height: 1; white-space: nowrap; }
+.rec.income .amt { color: var(--ok); }
+.stamp {
+  display: inline-block; margin-top: 6px; font-size: 12px; font-weight: 700; letter-spacing: .12em;
+  padding: 2px 7px; border: 2px solid currentColor; border-radius: 6px; transform: rotate(-6deg);
+}
+.stamp.pending { color: var(--pop); }
+.stamp.done { color: var(--ok); }
+.rec .acts { grid-column: 2 / 4; display: flex; gap: 8px; justify-content: flex-end; align-items: center; margin-top: -4px; }
+.mini {
+  border: 1.5px solid var(--line); background: var(--paper); border-radius: 10px; padding: 6px 12px; font-size: 13px; font-weight: 500;
+}
+.mini.go { background: var(--ok); border-color: var(--ok); color: #fff; font-weight: 700; }
+.mini.warn { color: #c43c3c; border-color: transparent; background: transparent; padding: 6px 4px; text-decoration: underline dotted; }
+.todo.soft { border-color: var(--accent); background: color-mix(in srgb, var(--paper) 88%, var(--accent)); }
+.todo.soft .dot { background: var(--accent); }
+
+.empty { text-align: center; padding: 44px 20px; color: var(--ink-3); }
+.empty .big { font-size: 44px; }
+
+/* ============ 浮動按鈕 ============ */
+.fab {
+  position: fixed; z-index: 5; left: 50%; transform: translateX(-50%);
+  bottom: calc(22px + env(safe-area-inset-bottom));
+  border: none; border-radius: 99px; padding: 15px 28px 15px 22px; font-size: 17px; font-weight: 700;
+  background: var(--ink); color: var(--paper);
+  display: inline-flex; align-items: center; gap: 8px;
+  box-shadow: 0 12px 28px -10px rgba(0,0,0,.45);
+}
+.fab .plus { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; display: grid; place-items: center; font-size: 20px; line-height: 1; }
+.fab:active { transform: translateX(-50%) scale(.97); }
+
+/* ============ 底部表單 ============ */
+.sheet-bg { position: fixed; inset: 0; z-index: 10; background: rgba(20,20,40,.35); opacity: 0; transition: opacity .2s; }
+.sheet-bg.show { opacity: 1; }
+.sheet {
+  position: fixed; z-index: 11; left: 50%; bottom: 0; width: 100%; max-width: 560px;
+  transform: translate(-50%, 100%); transition: transform .28s cubic-bezier(.2,.8,.2,1);
+  background: var(--paper); border-radius: 24px 24px 0 0; padding: 12px 22px calc(24px + env(safe-area-inset-bottom));
+  max-height: 92vh; overflow-y: auto;
+  border-top: 6px solid var(--accent-soft);
+}
+.sheet.show { transform: translate(-50%, 0); }
+.sheet .grab { width: 44px; height: 5px; border-radius: 9px; background: var(--line); margin: 0 auto 14px; }
+.sheet h2 { margin: 0 0 18px; font-size: 24px; }
+.amount-row { display: flex; align-items: baseline; gap: 6px; border-bottom: 2px dashed var(--line); margin-bottom: 18px; }
+.amount-row:focus-within { border-bottom: 2px solid var(--accent); }
+.amount-row span { font-size: 30px; color: var(--ink-2); }
+.amount-row input { flex: 1; border: none; outline: none; background: transparent; font-size: 52px; width: 100%; padding: 6px 0; }
+.quick { display: flex; flex-wrap: wrap; gap: 6px; margin: -8px 0 16px; }
+.quick button { border: 1.5px solid var(--line); background: var(--paper); border-radius: 99px; padding: 4px 11px; font-size: 13px; }
+.row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.sheet .actions { display: flex; gap: 10px; margin-top: 8px; }
+.sheet .actions .btn { flex: 1; }
+.menu-item {
+  display: flex; align-items: center; gap: 14px; width: 100%; text-align: left;
+  border: none; background: transparent; padding: 14px 4px; border-bottom: 1.5px dashed var(--line); font-size: 16px;
+}
+.menu-item .e { font-size: 22px; width: 32px; text-align: center; }
+.menu-item small { display: block; color: var(--ink-2); font-size: 12.5px; }
+select.input { appearance: none; background: transparent; }
+
+/* ============ 提示 ============ */
+.toast {
+  position: fixed; z-index: 20; left: 50%; top: 18px; transform: translate(-50%, -80px);
+  background: var(--ink); color: var(--paper); padding: 10px 18px; border-radius: 99px; font-size: 14px; font-weight: 500;
+  transition: transform .3s cubic-bezier(.2,.8,.2,1); max-width: calc(100% - 32px); text-align: center;
+}
+.toast.show { transform: translate(-50%, 0); }
+.loading { text-align: center; padding: 60px 0; color: var(--ink-3); }
+.footer { text-align: center; color: var(--ink-3); font-size: 12px; margin-top: 28px; }
+.footer button { border: none; background: none; color: var(--ink-3); text-decoration: underline dotted; font-size: 12px; }
+
+@media (max-width: 380px) {
+  .hero .bal { font-size: 52px; }
+  .hero-art { width: 104px; height: 104px; }
+  .stat .v { font-size: 20px; }
+}
+</style>
+</head>
+<body data-season="winter">
+<div id="sky" aria-hidden="true"></div>
+
+<!-- ============ 1. 輸入班級密碼 ============ -->
+<section class="gate" id="vGate" hidden>
+  <div class="paper">
+    <i class="tape l"></i><i class="tape r"></i>
+    <svg class="gate-art" data-art viewBox="0 0 100 100"></svg>
+    <h1 class="hand">班費記帳本</h1>
+    <p class="sub">一起把每一塊錢記清楚</p>
+    <form id="fGate" autocomplete="off">
+      <label class="field"><span>請輸入班級密碼</span>
+        <input class="input big" id="iPw" type="password" inputmode="text" required autofocus>
+      </label>
+      <div class="err" id="eGate"></div>
+      <button class="btn block" type="submit">進入 →</button>
+    </form>
+    <p class="demo-hint" id="demoHint" hidden>示範模式：班級密碼 <b>1234</b>，資料只存在這台電腦</p>
+  </div>
+</section>
+
+<!-- ============ 2. 我是誰 ============ -->
+<section class="gate" id="vWho" hidden>
+  <div class="paper">
+    <i class="tape l"></i>
+    <h1 class="hand" style="font-size:28px">你是哪一位？</h1>
+    <p class="sub">點自己的名字，第一次來就直接輸入</p>
+    <form id="fWho" autocomplete="off">
+      <div class="chips" id="nameChips"></div>
+      <label class="field"><span>姓名</span>
+        <input class="input" id="iName" maxlength="12" placeholder="例如：王小明" required>
+      </label>
+      <span style="display:block;font-size:13px;color:var(--ink-2);margin-bottom:6px;font-weight:500">身分</span>
+      <div class="role-pick">
+        <button type="button" class="role" data-role="officer" aria-pressed="true"><b>🙋 班幹部</b><small>記錄自己幫班上墊付的支出</small></button>
+        <button type="button" class="role" data-role="treasurer" aria-pressed="false"><b>💰 總務</b><small>管班費、確認撥款</small></button>
+      </div>
+      <div id="tBox" hidden>
+        <div class="note-box" id="tNote"></div>
+        <label class="field" id="tPwField"><span id="tPwLabel">總務密碼</span>
+          <input class="input" id="iTpw" type="password" minlength="4">
+        </label>
+      </div>
+      <div class="err" id="eWho"></div>
+      <button class="btn block" type="submit">開始記帳</button>
+    </form>
+  </div>
+</section>
+
+<!-- ============ 3. 主畫面 ============ -->
+<main class="wrap" id="vMain" hidden>
+  <header class="top">
+    <div class="hello"><span id="greet"></span><b class="hand"><span id="meName"></span><span class="badge" id="meBadge" hidden>總務</span></b></div>
+    <button class="icon-btn" id="bMenu" aria-label="選單">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h10"/></svg>
+    </button>
+  </header>
+
+  <section class="paper hero">
+    <i class="tape l"></i>
+    <svg class="hero-art" data-art viewBox="0 0 100 100"></svg>
+    <div class="label">班費餘額</div>
+    <div class="bal num" id="sBal"><small>$</small><span class="hl">0</span></div>
+    <div class="stats">
+      <div class="stat"><div class="k">累計收入</div><div class="v num" id="sIn">0</div></div>
+      <div class="stat"><div class="k">已撥款支出</div><div class="v num" id="sOut">0</div></div>
+      <div class="stat"><div class="k">待撥款</div><div class="v num pend" id="sPend">0</div></div>
+    </div>
+  </section>
+
+  <div class="todo" id="todo" hidden><div class="dot num" id="todoN"></div><div id="todoT"></div></div>
+
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-f="all">全部</button>
+    <button class="tab" role="tab" data-f="pending">待撥款</button>
+    <button class="tab" role="tab" data-f="done">已完成</button>
+    <button class="tab" role="tab" data-f="mine">我的</button>
+    <button class="tab" role="tab" data-f="income">收入</button>
+  </nav>
+
+  <div id="records"><div class="loading hand">翻開記帳本中…</div></div>
+
+  <div class="footer">
+    <span id="tName"></span> · <span data-season-name></span>
+    · <button id="bSeason" type="button">換個季節看看</button>
+  </div>
+
+  <button class="fab" id="bAdd"><span class="plus">+</span><span id="fabText">記一筆支出</span></button>
+</main>
+
+<!-- ============ 底部表單 ============ -->
+<div class="sheet-bg" id="sheetBg" hidden></div>
+<div class="sheet" id="sheet" role="dialog" aria-modal="true" hidden>
+  <div class="grab"></div>
+  <div id="sheetBody"></div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+/* 核心邏輯（複製自 Code.gs，僅供示範模式使用）*/
+function makeCore(store, hash, CLASS_PW) {
+  function fail(msg) { throw new Error(msg); }
+  function nowStr() {
+    const d = new Date(), p = function (n) { return (n < 10 ? '0' : '') + n; };
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + 'T' + p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+  function cleanName(n) {
+    n = String(n || '').trim();
+    if (!n) fail('請輸入姓名');
+    if (n.length > 12) fail('姓名最多 12 個字');
+    return n;
+  }
+  function cleanAmount(a) {
+    const n = Math.round(Number(a));
+    if (!isFinite(n) || n <= 0) fail('金額要大於 0');
+    if (n > 1000000) fail('金額太大了，請再確認');
+    return n;
+  }
+  function cleanText(t, max, label) {
+    t = String(t || '').trim();
+    if (!t && label) fail('請填寫' + label);
+    return t.slice(0, max);
+  }
+  function checkClass(a) {
+    if (!a || String(a.pw || '') !== String(CLASS_PW)) fail('班級密碼不正確');
+  }
+  function who(db, a) {
+    checkClass(a);
+    const name = String(a.name || '');
+    if (!db.users.some(function (u) { return u.name === name; })) fail('請重新登入');
+    const isT = !!a.tpw && name === db.meta.treasurer && !!db.meta.tpwHash && hash(String(a.tpw)) === db.meta.tpwHash;
+    if (a.asTreasurer && !isT) fail('總務身分已變更，請重新登入');
+    return { name: name, isTreasurer: isT };
+  }
+  function view(db, me) {
+    return {
+      me: me,
+      treasurer: db.meta.treasurer,
+      users: db.users.map(function (u) { return u.name; }),
+      records: db.records
+    };
+  }
+  function find(db, id) {
+    const r = db.records.filter(function (x) { return x.id === id; })[0];
+    if (!r) fail('找不到這筆紀錄，可能已被刪除');
+    return r;
+  }
+  function newId() { return 'r' + Date.now().toString(36) + Math.floor(Math.random() * 1e6).toString(36); }
+
+  const actions = {
+    enter: function (db, a) {
+      checkClass(a);
+      return { users: db.users.map(function (u) { return u.name; }), treasurer: db.meta.treasurer, hasTpw: !!db.meta.tpwHash };
+    },
+    login: function (db, a, p) {
+      checkClass(a);
+      const name = cleanName(p.name);
+      let changed = false;
+      if (p.asTreasurer) {
+        const tpw = String(p.tpw || '');
+        if (!db.meta.treasurer || (db.meta.treasurer === name && !db.meta.tpwHash)) {
+          if (tpw.length < 4) fail('總務密碼至少 4 個字');
+          db.meta.treasurer = name;
+          db.meta.tpwHash = hash(tpw);
+          changed = true;
+        } else if (db.meta.treasurer !== name) {
+          fail('目前的總務是「' + db.meta.treasurer + '」，要請他把總務轉交給你');
+        } else if (hash(tpw) !== db.meta.tpwHash) {
+          fail('總務密碼不正確');
+        }
+      }
+      if (!db.users.some(function (u) { return u.name === name; })) {
+        db.users.push({ name: name, joinedAt: nowStr() });
+        changed = true;
+      }
+      return { _save: changed, name: name, isTreasurer: !!p.asTreasurer };
+    },
+    state: function (db, a) { return view(db, who(db, a)); },
+    addExpense: function (db, a, p) {
+      const me = who(db, a);
+      db.records.push({
+        id: newId(), type: 'expense', name: me.name,
+        item: cleanText(p.item, 40, '支出品項'), amount: cleanAmount(p.amount),
+        spentAt: cleanText(p.spentAt, 20, '支出時間'), createdAt: nowStr(),
+        status: 'pending', doneAt: '', doneBy: '', note: cleanText(p.note, 120)
+      });
+      return Object.assign({ _save: true }, view(db, me));
+    },
+    addIncome: function (db, a, p) {
+      const me = who(db, a);
+      if (!me.isTreasurer) fail('只有總務可以記錄收入');
+      db.records.push({
+        id: newId(), type: 'income', name: me.name,
+        item: cleanText(p.item, 40, '收入說明'), amount: cleanAmount(p.amount),
+        spentAt: cleanText(p.spentAt, 20, '日期'), createdAt: nowStr(),
+        status: 'done', doneAt: nowStr(), doneBy: me.name, note: cleanText(p.note, 120)
+      });
+      return Object.assign({ _save: true }, view(db, me));
+    },
+    confirm: function (db, a, p) {
+      const me = who(db, a);
+      if (!me.isTreasurer) fail('只有總務可以確認撥款');
+      const r = find(db, p.id);
+      if (r.type !== 'expense' || r.status !== 'pending') fail('這筆已經處理過了');
+      r.status = 'done'; r.doneAt = nowStr(); r.doneBy = me.name;
+      return Object.assign({ _save: true }, view(db, me));
+    },
+    unconfirm: function (db, a, p) {
+      const me = who(db, a);
+      if (!me.isTreasurer) fail('只有總務可以撤回');
+      const r = find(db, p.id);
+      if (r.type !== 'expense' || r.status !== 'done') fail('這筆不能撤回');
+      r.status = 'pending'; r.doneAt = ''; r.doneBy = '';
+      return Object.assign({ _save: true }, view(db, me));
+    },
+    remove: function (db, a, p) {
+      const me = who(db, a);
+      const r = find(db, p.id);
+      const own = r.name === me.name && r.status === 'pending';
+      if (!own && !me.isTreasurer) fail('只能刪除自己還沒撥款的紀錄');
+      db.records = db.records.filter(function (x) { return x.id !== r.id; });
+      return Object.assign({ _save: true }, view(db, me));
+    },
+    transfer: function (db, a, p) {
+      const me = who(db, a);
+      if (!me.isTreasurer) fail('只有總務可以轉交');
+      const to = cleanName(p.to);
+      if (to === me.name) fail('不能轉交給自己');
+      if (!db.users.some(function (u) { return u.name === to; })) fail('找不到這位使用者');
+      db.meta.treasurer = to;
+      db.meta.tpwHash = '';
+      return Object.assign({ _save: true }, view(db, { name: me.name, isTreasurer: false }));
+    }
+  };
+
+  return {
+    run: function (action, auth, payload) {
+      const fn = actions[action];
+      if (!fn) fail('未知的操作');
+      const db = store.load();
+      const out = fn(db, auth, payload);
+      if (out && out._save) store.save(db);
+      if (out) delete out._save;
+      return out;
+    }
+  };
+}
+
+</script>
+<script>
+(function () {
+'use strict';
+
+/* ---------------- 季節 ---------------- */
+const SEASONS = {
+  spring: { name: '春 · 櫻花季', greet: '春天好，', parts: ['petal'] },
+  summer: { name: '夏 · 汽水季', greet: '夏天好，', parts: ['bubble', 'spark'] },
+  autumn: { name: '秋 · 楓葉季', greet: '秋天好，', parts: ['leaf'] },
+  winter: { name: '冬 · 雪花季', greet: '冬天好，', parts: ['snow'] }
+};
+const ORDER = ['spring', 'summer', 'autumn', 'winter'];
+function seasonOf(d) {
+  const m = d.getMonth() + 1;
+  return m >= 3 && m <= 5 ? 'spring' : m >= 6 && m <= 8 ? 'summer' : m >= 9 && m <= 11 ? 'autumn' : 'winter';
+}
+const ART = {
+  spring: '<g transform="translate(50 50)">' + [0,72,144,216,288].map(a => '<ellipse rx="13" ry="20" cy="-19" fill="#f7b6c6" stroke="#e48aa2" stroke-width="1.5" transform="rotate(' + a + ')"/>').join('') +
+          '<circle r="9" fill="#ffe08a"/><circle r="3" fill="#e4a33a"/></g><path d="M8 92 Q30 70 44 72" stroke="#8d6a55" stroke-width="4" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="80" rx="8" ry="4" fill="#9fd07f" transform="rotate(-30 22 80)"/>',
+  summer: '<circle cx="62" cy="36" r="20" fill="#ffd24d"/>' + [0,45,90,135,180,225,270,315].map(a => '<rect x="60" y="4" width="4" height="9" rx="2" fill="#ffb547" transform="rotate(' + a + ' 62 36)"/>').join('') +
+          '<path d="M4 74 q12 -10 24 0 t24 0 t24 0 t24 0 V100 H4z" fill="#56c7cf"/><path d="M4 84 q12 -8 24 0 t24 0 t24 0 t24 0 V100 H4z" fill="#2aa5b2"/>',
+  autumn: '<g transform="translate(50 52) rotate(-12)"><path d="M0 -40 L7 -20 L24 -28 L18 -10 L38 -6 L22 6 L30 20 L10 16 L4 30 L0 22 L-4 30 L-10 16 L-30 20 L-22 6 L-38 -6 L-18 -10 L-24 -28 L-7 -20 Z" fill="#e2733a" stroke="#b9481d" stroke-width="2" stroke-linejoin="round"/><path d="M0 -30 V40" stroke="#b9481d" stroke-width="2.5"/></g>',
+  winter: '<g transform="translate(50 50)" stroke="#7d9de6" stroke-width="5" stroke-linecap="round">' + [0,60,120].map(a => '<g transform="rotate(' + a + ')"><path d="M0 -38 V38"/><path d="M0 -26 l-9 -9 M0 -26 l9 -9 M0 26 l-9 9 M0 26 l9 9"/></g>').join('') + '</g><circle cx="50" cy="50" r="7" fill="#c8d7fa"/>'
+};
+const PART = {
+  petal: c => '<svg width="16" height="16" viewBox="0 0 20 20"><path d="M10 1 C16 6 16 14 10 19 C4 14 4 6 10 1Z" fill="#f6a9bd"/></svg>',
+  snow:  c => '<svg width="14" height="14" viewBox="0 0 20 20"><circle cx="10" cy="10" r="5" fill="#fff" stroke="#b9c9ee"/></svg>',
+  leaf:  c => '<svg width="18" height="18" viewBox="0 0 20 20"><path d="M10 1 L12 7 L18 5 L15 10 L19 13 L12 13 L10 19 L8 13 L1 13 L5 10 L2 5 L8 7Z" fill="' + (c ? '#e9a03b' : '#d9622b') + '"/></svg>',
+  bubble:c => '<svg width="14" height="14" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7" fill="none" stroke="#5cc5cf" stroke-width="2"/><circle cx="7" cy="7" r="2" fill="#fff"/></svg>',
+  spark: c => '<svg width="12" height="12" viewBox="0 0 20 20"><path d="M10 0 L12 8 L20 10 L12 12 L10 20 L8 12 L0 10 L8 8Z" fill="#ffc65c"/></svg>'
+};
+let season = seasonOf(new Date());
+try { const q = new URLSearchParams(location.search).get('season'); if (SEASONS[q]) season = q; } catch (_) {}
+function applySeason() {
+  document.body.dataset.season = season;
+  document.querySelectorAll('[data-art]').forEach(s => s.innerHTML = ART[season]);
+  document.querySelectorAll('[data-season-name]').forEach(s => s.textContent = SEASONS[season].name);
+  const sky = document.getElementById('sky');
+  const kinds = SEASONS[season].parts;
+  let html = '';
+  for (let i = 0; i < 14; i++) {
+    const k = kinds[i % kinds.length];
+    const left = (i * 7.3 + (i % 3) * 11) % 100;
+    const dur = 11 + (i * 1.7) % 9, delay = -(i * 1.9) % 14, scale = .7 + (i % 4) * .2;
+    html += '<span style="left:' + left + '%;animation-duration:' + dur + 's;animation-delay:' + delay + 's;scale:' + scale + '">' + PART[k](i % 2) + '</span>';
+  }
+  sky.innerHTML = html;
+  const g = document.getElementById('greet'); if (g) g.textContent = SEASONS[season].greet;
+  const tc = document.querySelector('meta[name=theme-color]');
+  if (tc) tc.content = getComputedStyle(document.body).getPropertyValue('--bg').trim() || '#e9eef7';
+  const fav = document.getElementById('favicon');
+  if (fav) fav.href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">' + ART[season] + '</svg>');
+}
+
+/* ---------------- 後端連線 ----------------
+   三種模式：
+   gas  ：直接開 Apps Script 網址（google.script.run）
+   api  ：GitHub Pages 上的 PWA，用 fetch 呼叫 Apps Script 的 doPost
+   demo ：本機預覽（file:// 或 localhost），資料只存在這台電腦；?demo 也會強制進入 */
+const API_URL = 'https://script.google.com/macros/s/AKfycbwraAJExgu7ywnONdHfxWp2obWFcsDyEpJdCmdbIlu4IFcA5yGACR4S7LjrpaOdvbT_/exec';
+const QS = new URLSearchParams(location.search);
+const IS_GAS = typeof google !== 'undefined' && google.script && google.script.run;
+const IS_DEMO = !IS_GAS && (QS.has('demo') || location.protocol === 'file:' || (/^(localhost|127\.0\.0\.1)$/.test(location.hostname) && !QS.has('api')));
+let mock = null;
+if (IS_DEMO) {
+  const KEY = 'classFundDemo.v1';
+  let mem = null; // 瀏覽器不給存時，至少這次開著的頁面裡記得
+  const store = {
+    load() { try { const s = JSON.parse(localStorage.getItem(KEY)); if (s && s.records) return s; } catch (_) {} return mem ? JSON.parse(JSON.stringify(mem)) : { meta: { treasurer: '', tpwHash: '' }, users: [], records: [] }; },
+    save(db) { mem = db; try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (_) {} }
+  };
+  const h = s => { let x = 5381; s = 'class-fund:' + s; for (let i = 0; i < s.length; i++) x = ((x << 5) + x + s.charCodeAt(i)) | 0; return 'd' + (x >>> 0).toString(36); };
+  mock = makeCore(store, h, '1234');
+}
+
+/* 這台裝置記住的東西：
+   班級密碼、姓名與身分 → localStorage（關掉 App 再開不用重打）
+   總務密碼 → 只放 sessionStorage（關掉就要重打，比較安全） */
+const LS = {
+  get(k) { try { return localStorage.getItem('classFund.' + k); } catch (_) { return null; } },
+  set(k, v) { try { v == null ? localStorage.removeItem('classFund.' + k) : localStorage.setItem('classFund.' + k, v); } catch (_) {} }
+};
+const SS = {
+  get(k) { try { return sessionStorage.getItem('classFund.' + k); } catch (_) { return null; } },
+  set(k, v) { try { v == null ? sessionStorage.removeItem('classFund.' + k) : sessionStorage.setItem('classFund.' + k, v); } catch (_) {} }
+};
+let memPw = null; // 儲存被擋時的備援
+const getPw = () => LS.get('pw') || memPw;
+const setPw = v => { memPw = v; LS.set('pw', v); };
+function getWho() { try { return JSON.parse(LS.get('who')); } catch (_) { return null; } }
+let auth = null;
+function saveAuth() {
+  if (auth && auth.name) {
+    setPw(auth.pw);
+    LS.set('who', JSON.stringify({ name: auth.name, asTreasurer: !!auth.asTreasurer }));
+    SS.set('tpw', auth.asTreasurer ? auth.tpw : null);
+  } else { LS.set('who', null); SS.set('tpw', null); }
+}
+
+function call(action, payload) {
+  return new Promise((resolve, reject) => {
+    const done = r => r && r.ok ? resolve(r.data) : reject(new Error(r && r.error || '連線失敗'));
+    const netFail = () => reject(new Error(navigator.onLine === false ? '目前沒有網路，連上後再試一次' : '連線失敗，請稍後再試'));
+    if (IS_GAS) {
+      google.script.run.withSuccessHandler(done).withFailureHandler(netFail).api(action, auth || {}, payload || {});
+    } else if (IS_DEMO) {
+      setTimeout(() => { try { done({ ok: true, data: mock.run(action, auth || {}, payload || {}) }); } catch (e) { done({ ok: false, error: e.message }); } }, 160);
+    } else {
+      fetch(API_URL, {
+        method: 'POST', redirect: 'follow',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action, auth: auth || {}, payload: payload || {} })
+      }).then(r => r.json()).then(done, netFail);
+    }
+  });
+}
+
+/* 網址帶 ?pwd=xxx：讀出來後立刻從網址列拿掉 */
+function readUrlPw() {
+  return new Promise(resolve => {
+    if (IS_GAS) {
+      try {
+        google.script.url.getLocation(loc => {
+          const v = loc && loc.parameter && loc.parameter.pwd;
+          if (v) { try { google.script.history.replace(null, {}); } catch (_) {} }
+          resolve(v || '');
+        });
+      } catch (_) { resolve(''); }
+      return;
+    }
+    const v = QS.get('pwd') || '';
+    if (v) {
+      QS.delete('pwd');
+      const q = QS.toString();
+      try { history.replaceState(null, '', location.pathname + (q ? '?' + q : '') + location.hash); } catch (_) {}
+    }
+    resolve(v);
+  });
+}
+
+/* ---------------- 小工具 ---------------- */
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const money = n => Math.round(n).toLocaleString('zh-TW');
+const pad = n => (n < 10 ? '0' : '') + n;
+function nowLocal() { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + 'T' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+const WEEK = '日一二三四五六';
+function dayLabel(s) {
+  const d = new Date(s.slice(0, 10) + 'T00:00');
+  if (isNaN(d)) return { a: s.slice(0, 10), b: '' };
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  const diff = Math.round((t - d) / 864e5);
+  const b = diff === 0 ? '今天' : diff === 1 ? '昨天' : '星期' + WEEK[d.getDay()];
+  return { a: (d.getMonth() + 1) + ' 月 ' + d.getDate() + ' 日', b: (d.getFullYear() !== t.getFullYear() ? d.getFullYear() + ' · ' : '') + b };
+}
+const hm = s => (s && s.length >= 16 ? s.slice(11, 16) : '');
+function shortTime(s) { if (!s) return ''; return (+s.slice(5, 7)) + '/' + (+s.slice(8, 10)) + ' ' + hm(s); }
+function iconFor(r) {
+  if (r.type === 'income') return '💰';
+  const t = r.item;
+  const table = [[/蛋糕|甜點|生日/, '🎂'], [/飲|茶|咖啡|水|奶/, '🥤'], [/餐|便當|食|飯|麵|披薩|點心|零食|蛋糕|吃/, '🍱'], [/文具|筆|紙|膠|印|影印|海報|卡/, '✏️'],
+    [/花|禮|生日|謝師/, '🎁'], [/車|交通|油|計程/, '🚌'], [/布置|氣球|裝飾|燈/, '🎈'], [/書|講義|教材/, '📚'], [/清潔|垃圾|衛生/, '🧹']];
+  for (const [re, e] of table) if (re.test(t)) return e;
+  return '🧾';
+}
+let toastTimer;
+function toast(msg) { const t = $('toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400); }
+function show(id) { ['vGate', 'vWho', 'vMain'].forEach(v => $(v).hidden = v !== id); window.scrollTo(0, 0); }
+
+/* ---------------- 1. 班級密碼 ---------------- */
+let enterInfo = null;
+$('fGate').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button'); btn.disabled = true; $('eGate').textContent = '';
+  auth = { pw: $('iPw').value };
+  try { enterInfo = await call('enter'); setPw(auth.pw); goWho(); }
+  catch (err) { $('eGate').textContent = err.message; auth = null; }
+  btn.disabled = false;
+});
+
+/* 用記住的（或網址帶來的）班級密碼直接進到「你是哪一位」 */
+async function autoEnter(pw) {
+  show('vGate');
+  const btn = $('fGate').querySelector('button');
+  btn.disabled = true; btn.textContent = '確認中…'; $('eGate').textContent = '';
+  auth = { pw };
+  try { enterInfo = await call('enter'); goWho(); }
+  catch (err) {
+    auth = null;
+    if (/班級密碼/.test(err.message)) { setPw(null); $('eGate').textContent = '班級密碼不正確或已更換，請重新輸入'; }
+    else $('eGate').textContent = err.message;
+  }
+  btn.disabled = false; btn.textContent = '進入 →';
+}
+
+/* ---------------- 2. 選擇身分 ---------------- */
+let role = 'officer';
+function goWho() {
+  show('vWho');
+  const box = $('nameChips'); box.innerHTML = '';
+  enterInfo.users.forEach(n => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip'; b.textContent = n;
+    if (n === enterInfo.treasurer) { const c = document.createElement('span'); c.className = 'crown'; c.textContent = ' 👑'; b.appendChild(c); }
+    b.onclick = () => { $('iName').value = n; syncWho(); };
+    box.appendChild(b);
+  });
+  box.hidden = !enterInfo.users.length;
+  const who = getWho();
+  if (who && !$('iName').value) { $('iName').value = who.name; role = who.asTreasurer ? 'treasurer' : 'officer'; }
+  syncWho();
+}
+document.querySelectorAll('.role').forEach(b => b.onclick = () => { role = b.dataset.role; syncWho(); });
+$('iName').addEventListener('input', syncWho);
+function syncWho() {
+  const name = $('iName').value.trim();
+  document.querySelectorAll('.role').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.role === role)));
+  document.querySelectorAll('#nameChips .chip').forEach(c => c.setAttribute('aria-pressed', String(c.firstChild.textContent === name)));
+  const t = enterInfo.treasurer, isT = role === 'treasurer';
+  $('tBox').hidden = !isT;
+  if (!isT) return;
+  let note, label, field = true;
+  if (!t) { note = '目前還沒有總務。第一位登記的人就是總務，請設定一組<b>總務密碼</b>（至少 4 個字，只有你知道）。'; label = '設定總務密碼'; }
+  else if (name && name !== t) { note = '目前的總務是「' + esc(t) + '」。同一時間只能有一位總務，要請他從選單把總務<b>轉交</b>給你。'; field = false; }
+  else if (!enterInfo.hasTpw) { note = '總務職位剛轉交給「' + esc(t) + '」，請設定你自己的<b>總務密碼</b>。'; label = '設定總務密碼'; }
+  else { note = '目前的總務是「' + esc(t) + '」，請輸入總務密碼。'; label = '總務密碼'; }
+  $('tNote').innerHTML = note;
+  $('tPwField').hidden = !field;
+  if (label) $('tPwLabel').textContent = label;
+}
+$('fWho').addEventListener('submit', async e => {
+  e.preventDefault();
+  const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true; $('eWho').textContent = '';
+  const isT = role === 'treasurer', tpw = $('iTpw').value;
+  try {
+    const r = await call('login', { name: $('iName').value, asTreasurer: isT, tpw });
+    auth = { pw: auth.pw, name: r.name, asTreasurer: isT, tpw: isT ? tpw : '' };
+    saveAuth(); $('iTpw').value = '';
+    await enterMain();
+  } catch (err) { $('eWho').textContent = err.message; }
+  btn.disabled = false;
+});
+
+/* ---------------- 3. 主畫面 ---------------- */
+let S = null, filter = 'all';
+async function enterMain() {
+  show('vMain');
+  applySeason();
+  $('records').innerHTML = '<div class="loading hand">翻開記帳本中…</div>';
+  try { S = await call('state'); render(); }
+  catch (err) { logout(err.message); }
+}
+function logout(msg, forgetDevice) {
+  auth = null; saveAuth(); S = null; closeSheet();
+  $('iPw').value = ''; $('iName').value = ''; $('iTpw').value = ''; role = 'officer';
+  if (forgetDevice || (msg && /班級密碼/.test(msg))) setPw(null);
+  const pw = getPw();
+  if (pw) return autoEnter(pw).then(() => { if (msg && !$('vWho').hidden) $('eWho').textContent = msg; });
+  show('vGate'); if (msg) $('eGate').textContent = msg;
+}
+function setState(s) { S = s; render(); }
+
+function render() {
+  const me = S.me;
+  $('meName').textContent = me.name;
+  $('meBadge').hidden = !me.isTreasurer;
+  $('tName').textContent = S.treasurer ? '總務：' + S.treasurer : '尚未有總務';
+  $('fabText').textContent = '記一筆支出';
+
+  let inc = 0, out = 0, pend = 0, pendN = 0;
+  S.records.forEach(r => {
+    if (r.type === 'income') inc += r.amount;
+    else if (r.status === 'done') out += r.amount;
+    else { pend += r.amount; pendN++; }
+  });
+  const bal = inc - out;
+  $('sBal').className = 'bal num' + (bal < 0 ? ' neg' : '');
+  $('sBal').innerHTML = '<small>$</small><span class="hl">' + (bal < 0 ? '-' : '') + money(Math.abs(bal)) + '</span>';
+  $('sIn').textContent = money(inc); $('sOut').textContent = money(out); $('sPend').textContent = money(pend);
+
+  const myPend = S.records.filter(r => r.type === 'expense' && r.status === 'pending' && r.name === me.name);
+  const todo = $('todo');
+  if (me.isTreasurer && pendN) {
+    todo.hidden = false; todo.className = 'todo'; $('todoN').textContent = pendN;
+    $('todoT').innerHTML = '<b>有 ' + pendN + ' 筆等你撥款</b>，共 $' + money(pend) + '。把錢交給幹部後，按「確認撥款」。';
+  } else if (!me.isTreasurer && myPend.length) {
+    todo.hidden = false; todo.className = 'todo soft'; $('todoN').textContent = myPend.length;
+    $('todoT').innerHTML = '你有 <b>' + myPend.length + ' 筆</b>還在等總務撥款，共 $' + money(myPend.reduce((a, r) => a + r.amount, 0)) + '。';
+  } else todo.hidden = true;
+
+  const counts = {
+    all: S.records.length, pending: pendN,
+    done: S.records.filter(r => r.type === 'expense' && r.status === 'done').length,
+    mine: S.records.filter(r => r.name === me.name && r.type === 'expense').length,
+    income: S.records.filter(r => r.type === 'income').length
+  };
+  document.querySelectorAll('.tab').forEach(t => {
+    t.setAttribute('aria-selected', String(t.dataset.f === filter));
+    const base = { all: '全部', pending: '待撥款', done: '已完成', mine: '我的', income: '收入' }[t.dataset.f];
+    t.innerHTML = esc(base) + (counts[t.dataset.f] ? '<span class="c">' + counts[t.dataset.f] + '</span>' : '');
+  });
+  renderList();
+}
+
+function renderList() {
+  const me = S.me;
+  let list = S.records.slice();
+  if (filter === 'pending') list = list.filter(r => r.type === 'expense' && r.status === 'pending');
+  if (filter === 'done') list = list.filter(r => r.type === 'expense' && r.status === 'done');
+  if (filter === 'mine') list = list.filter(r => r.type === 'expense' && r.name === me.name);
+  if (filter === 'income') list = list.filter(r => r.type === 'income');
+  list.sort((a, b) => (b.spentAt + b.createdAt).localeCompare(a.spentAt + a.createdAt));
+
+  if (!list.length) {
+    const msg = { all: '記帳本還是空白的<br>按下方「記一筆支出」開始吧', pending: '沒有待撥款的紀錄 🎉', done: '還沒有完成撥款的紀錄', mine: '你還沒有記過支出', income: me.isTreasurer ? '還沒有收入紀錄<br>從右上角選單「記錄收入」' : '還沒有收入紀錄' }[filter];
+    $('records').innerHTML = '<div class="paper empty"><div class="big">' + ({ spring: '🌸', summer: '🍉', autumn: '🍁', winter: '⛄' }[season]) + '</div><p class="hand" style="font-size:17px">' + msg + '</p></div>';
+    return;
+  }
+  const groups = [];
+  list.forEach(r => { const k = r.spentAt.slice(0, 10); const g = groups[groups.length - 1]; if (g && g.k === k) g.items.push(r); else groups.push({ k, items: [r] }); });
+
+  let html = '';
+  groups.forEach(g => {
+    const d = dayLabel(g.k);
+    html += '<div class="day"><b class="hand">' + esc(d.a) + '</b><span>' + esc(d.b) + '</span></div><div class="paper list">';
+    g.items.forEach(r => {
+      const inc = r.type === 'income';
+      const mineP = !inc && r.status === 'pending' && r.name === me.name;
+      let acts = '';
+      if (me.isTreasurer && !inc && r.status === 'pending') acts += '<button class="mini go" data-act="confirm" data-id="' + esc(r.id) + '">✓ 確認撥款</button>';
+      if (me.isTreasurer && !inc && r.status === 'done') acts += '<button class="mini" data-act="unconfirm" data-id="' + esc(r.id) + '">撤回</button>';
+      if (mineP || me.isTreasurer) acts += '<button class="mini warn" data-act="remove" data-id="' + esc(r.id) + '">刪除</button>';
+      html += '<div class="rec' + (inc ? ' income' : '') + '">' +
+        '<div class="ico">' + iconFor(r) + '</div>' +
+        '<div><div class="item">' + esc(r.item) + '</div>' +
+          '<div class="meta"><span class="who">' + esc(r.name) + '</span><span>' + (inc ? '收入' : '支出') + ' ' + esc(hm(r.spentAt)) + '</span>' +
+          (r.status === 'done' && !inc ? '<span>· ' + esc(r.doneBy) + ' 於 ' + esc(shortTime(r.doneAt)) + ' 撥款</span>' : '') + '</div>' +
+          (r.note ? '<div class="memo">📝 ' + esc(r.note) + '</div>' : '') +
+        '</div>' +
+        '<div class="right"><div class="amt num">' + (inc ? '+' : '-') + money(r.amount) + '</div>' +
+          (inc ? '' : '<span class="stamp ' + r.status + '">' + (r.status === 'done' ? '已撥款' : '待撥款') + '</span>') + '</div>' +
+        (acts ? '<div class="acts">' + acts + '</div>' : '') +
+      '</div>';
+    });
+    html += '</div>';
+  });
+  $('records').innerHTML = html;
+}
+
+$('tabs').addEventListener('click', e => { const t = e.target.closest('.tab'); if (!t) return; filter = t.dataset.f; render(); });
+$('records').addEventListener('click', async e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const r = S.records.find(x => x.id === b.dataset.id); if (!r) return;
+  const act = b.dataset.act;
+  const ask = {
+    confirm: '確認已把 $' + money(r.amount) + ' 交給「' + r.name + '」了嗎？\n（' + r.item + '）',
+    unconfirm: '撤回這筆撥款，改回「待撥款」？',
+    remove: '確定要刪除「' + r.item + '」這筆紀錄？'
+  }[act];
+  if (!confirm(ask)) return;
+  b.disabled = true;
+  try { setState(await call(act, { id: r.id })); toast({ confirm: '已確認撥款 ✓', unconfirm: '已改回待撥款', remove: '已刪除' }[act]); }
+  catch (err) { toast(err.message); if (/重新登入/.test(err.message)) logout(err.message); b.disabled = false; }
+});
+
+/* ---------------- 底部表單 ---------------- */
+function openSheet(html, onReady) {
+  $('sheetBody').innerHTML = html;
+  $('sheetBg').hidden = false; $('sheet').hidden = false;
+  requestAnimationFrame(() => { $('sheetBg').classList.add('show'); $('sheet').classList.add('show'); });
+  onReady && onReady();
+}
+function closeSheet() {
+  $('sheetBg').classList.remove('show'); $('sheet').classList.remove('show');
+  setTimeout(() => { $('sheetBg').hidden = true; $('sheet').hidden = true; }, 280);
+}
+$('sheetBg').onclick = closeSheet;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeSheet(); });
+
+function moneyForm(kind) {
+  const inc = kind === 'income';
+  openSheet(
+    '<h2 class="hand">' + (inc ? '💰 記錄收入' : '🧾 記一筆支出') + '</h2>' +
+    '<form id="fRec" autocomplete="off">' +
+      '<div class="amount-row"><span class="num">$</span><input class="num" id="rAmt" type="number" inputmode="numeric" min="1" step="1" placeholder="0" required></div>' +
+      '<div class="quick">' + [50, 100, 200, 500, 1000].map(n => '<button type="button" data-q="' + n + '">+' + n + '</button>').join('') + '</div>' +
+      '<label class="field"><span>' + (inc ? '收入說明' : '支出品項') + '</span><input class="input" id="rItem" maxlength="40" required placeholder="' + (inc ? '例如：上學期班費 30 人 × 300' : '例如：運動會飲料 32 杯') + '"></label>' +
+      '<label class="field"><span>' + (inc ? '日期時間' : '支出時間') + '</span><input class="input" id="rTime" type="datetime-local" required value="' + nowLocal() + '"></label>' +
+      '<label class="field"><span>備註（選填）</span><input class="input" id="rNote" maxlength="120" placeholder="' + (inc ? '' : '例如：在全聯買的，發票在我這') + '"></label>' +
+      (inc ? '' : '<p class="note-box">記錄者：<b>' + esc(S.me.name) + '</b>。送出後會出現在總務的「待撥款」，總務把錢交給你後會確認。</p>') +
+      '<div class="err" id="eRec"></div>' +
+      '<div class="actions"><button type="button" class="btn ghost" id="rCancel">取消</button><button class="btn' + (inc ? ' ok' : '') + '" type="submit">' + (inc ? '記錄收入' : '送出') + '</button></div>' +
+    '</form>',
+    () => {
+      setTimeout(() => $('rAmt').focus(), 300);
+      $('rCancel').onclick = closeSheet;
+      document.querySelectorAll('.quick button').forEach(b => b.onclick = () => { $('rAmt').value = (+$('rAmt').value || 0) + +b.dataset.q; });
+      $('fRec').onsubmit = async e => {
+        e.preventDefault();
+        const btn = e.target.querySelector('button[type=submit]'); btn.disabled = true;
+        try {
+          setState(await call(inc ? 'addIncome' : 'addExpense', { amount: $('rAmt').value, item: $('rItem').value, spentAt: $('rTime').value, note: $('rNote').value }));
+          closeSheet(); toast(inc ? '收入已記錄 ✓' : '已送出，等總務撥款 ✓');
+        } catch (err) { $('eRec').textContent = err.message; btn.disabled = false; }
+      };
+    });
+}
+$('bAdd').onclick = () => moneyForm('expense');
+
+$('bMenu').onclick = () => {
+  const t = S.me.isTreasurer;
+  openSheet(
+    '<h2 class="hand">選單</h2>' +
+    (t ? '<button class="menu-item" data-m="income"><span class="e">💰</span><span>記錄收入<small>收班費、學校補助、退款…</small></span></button>' +
+         '<button class="menu-item" data-m="transfer"><span class="e">🤝</span><span>轉交總務<small>把總務交給另一位使用者</small></span></button>' : '') +
+    '<button class="menu-item" data-m="export"><span class="e">📥</span><span>下載紀錄 (CSV)<small>可用 Excel 開啟</small></span></button>' +
+    '<button class="menu-item" data-m="refresh"><span class="e">🔄</span><span>重新整理<small>看看別人剛記的帳</small></span></button>' +
+    '<button class="menu-item" data-m="logout"><span class="e">👋</span><span>換人使用<small>回到選名字的畫面</small></span></button>' +
+    '<button class="menu-item" data-m="forget"><span class="e">🔒</span><span>這台裝置登出<small>不再記住班級密碼（借用別人手機時用）</small></span></button>',
+    () => document.querySelectorAll('.menu-item').forEach(b => b.onclick = () => menu(b.dataset.m)));
+};
+async function menu(m) {
+  if (m === 'income') return moneyForm('income');
+  if (m === 'logout') return logout();
+  if (m === 'forget') { logout('', true); toast('已登出，這台裝置不會再記住密碼'); return; }
+  if (m === 'refresh') { closeSheet(); try { setState(await call('state')); toast('已更新'); } catch (err) { logout(err.message); } return; }
+  if (m === 'export') { exportCsv(); return closeSheet(); }
+  if (m === 'transfer') {
+    const others = S.users.filter(n => n !== S.me.name);
+    openSheet(
+      '<h2 class="hand">🤝 轉交總務</h2>' +
+      (others.length
+        ? '<p class="note-box">轉交後你會變回班幹部。對方下次選「總務」登入時，會設定他自己的總務密碼。</p>' +
+          '<label class="field"><span>交給誰？</span><select class="input" id="tTo">' + others.map(n => '<option>' + esc(n) + '</option>').join('') + '</select></label>' +
+          '<div class="err" id="eT"></div><div class="actions"><button class="btn ghost" id="tC">取消</button><button class="btn" id="tGo">確定轉交</button></div>'
+        : '<p class="note-box">目前沒有其他使用者。請對方先用班級密碼登入一次，他的名字就會出現在這裡。</p><div class="actions"><button class="btn ghost" id="tC">知道了</button></div>'),
+      () => {
+        $('tC').onclick = closeSheet;
+        if (!others.length) return;
+        $('tGo').onclick = async () => {
+          const to = $('tTo').value;
+          if (!confirm('確定把總務轉交給「' + to + '」？轉交後你就不能再確認撥款了。')) return;
+          try { const s = await call('transfer', { to }); auth.asTreasurer = false; auth.tpw = ''; saveAuth(); setState(s); closeSheet(); toast('已轉交給 ' + to); }
+          catch (err) { $('eT').textContent = err.message; }
+        };
+      });
+  }
+}
+function exportCsv() {
+  const rows = [['類型', '姓名', '品項', '金額', '支出時間', '狀態', '撥款人', '撥款時間', '備註']];
+  S.records.slice().sort((a, b) => a.spentAt.localeCompare(b.spentAt)).forEach(r => rows.push([
+    r.type === 'income' ? '收入' : '支出', r.name, r.item, r.type === 'income' ? r.amount : -r.amount,
+    r.spentAt.replace('T', ' '), r.type === 'income' ? '' : r.status === 'done' ? '已撥款' : '待撥款', r.doneBy, r.doneAt.replace('T', ' '), r.note]));
+  const csv = '﻿' + rows.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(',')).join('\r\n');
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+  a.download = '班費紀錄_' + nowLocal().slice(0, 10) + '.csv';
+  document.body.appendChild(a); a.click(); a.remove();
+}
+
+$('bSeason').onclick = () => { season = ORDER[(ORDER.indexOf(season) + 1) % 4]; applySeason(); toast('預覽：' + SEASONS[season].name + '（重新整理會回到當季）'); if (S) renderList(); };
+
+/* ---------------- 啟動 ---------------- */
+(async function boot() {
+  applySeason();
+  $('demoHint').hidden = !IS_DEMO;
+  const urlPw = await readUrlPw();
+  if (urlPw && urlPw !== getPw()) setPw(urlPw);
+  const pw = getPw(), who = getWho(), tpw = SS.get('tpw');
+  if (pw && who && (!who.asTreasurer || tpw)) {
+    auth = { pw, name: who.name, asTreasurer: !!who.asTreasurer, tpw: who.asTreasurer ? tpw : '' };
+    enterMain();
+  } else if (pw) {
+    autoEnter(pw);
+  } else show('vGate');
+  if ('serviceWorker' in navigator && !IS_GAS && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  }
+})();
+})();
+</script>
+</body>
+</html>
