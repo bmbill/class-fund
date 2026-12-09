@@ -634,15 +634,11 @@ if (IS_DEMO) {
 }
 
 /* 這台裝置記住的東西：
-   班級密碼、姓名與身分 → localStorage（關掉 App 再開不用重打）
-   總務密碼 → 只放 sessionStorage（關掉就要重打，比較安全） */
+   班級密碼、姓名、身分、總務密碼 → localStorage（關掉 App 再開不用重打）
+   「換人使用」會清掉姓名與總務密碼；「這台裝置登出」全部清掉 */
 const LS = {
   get(k) { try { return localStorage.getItem('classFund.' + k); } catch (_) { return null; } },
   set(k, v) { try { v == null ? localStorage.removeItem('classFund.' + k) : localStorage.setItem('classFund.' + k, v); } catch (_) {} }
-};
-const SS = {
-  get(k) { try { return sessionStorage.getItem('classFund.' + k); } catch (_) { return null; } },
-  set(k, v) { try { v == null ? sessionStorage.removeItem('classFund.' + k) : sessionStorage.setItem('classFund.' + k, v); } catch (_) {} }
 };
 let memPw = null; // 儲存被擋時的備援
 const getPw = () => LS.get('pw') || memPw;
@@ -653,8 +649,8 @@ function saveAuth() {
   if (auth && auth.name) {
     setPw(auth.pw);
     LS.set('who', JSON.stringify({ name: auth.name, asTreasurer: !!auth.asTreasurer }));
-    SS.set('tpw', auth.asTreasurer ? auth.tpw : null);
-  } else { LS.set('who', null); SS.set('tpw', null); }
+    LS.set('tpw', auth.asTreasurer ? auth.tpw : null);
+  } else { LS.set('who', null); LS.set('tpw', null); }
 }
 
 function call(action, payload) {
@@ -1025,7 +1021,7 @@ $('bSeason').onclick = () => { season = ORDER[(ORDER.indexOf(season) + 1) % 4]; 
   $('demoHint').hidden = !IS_DEMO;
   const urlPw = await readUrlPw();
   if (urlPw && urlPw !== getPw()) setPw(urlPw);
-  const pw = getPw(), who = getWho(), tpw = SS.get('tpw');
+  const pw = getPw(), who = getWho(), tpw = LS.get('tpw');
   if (pw && who && (!who.asTreasurer || tpw)) {
     auth = { pw, name: who.name, asTreasurer: !!who.asTreasurer, tpw: who.asTreasurer ? tpw : '' };
     enterMain();

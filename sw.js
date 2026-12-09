@@ -2,7 +2,7 @@
    - 網頁本身：先拿網路上最新的，沒網路時用快取（改版後大家會自動拿到新版）
    - 圖示、字型：快取優先
    - 記帳資料（Apps Script）：一律走網路，不快取 */
-const CACHE = 'class-fund-v1';
+const CACHE = 'class-fund-v2';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
